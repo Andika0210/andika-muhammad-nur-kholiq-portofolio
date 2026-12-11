@@ -1,0 +1,5 @@
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
+
+NEXT_PUBLIC_SUPABASE_URL=https://eootlhaskzmccklpwnmx.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_QFxM3kal8cZPEkJvz5Bb-w_aVWpJ1nY
