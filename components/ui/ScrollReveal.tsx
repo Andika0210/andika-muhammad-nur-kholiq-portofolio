@@ -5,6 +5,9 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({
+  ignoreMobileResize: true,
+});
 
 interface AnimatedHeadingProps {
   text: string;
@@ -25,24 +28,27 @@ export function AnimatedHeading({
 
     const ctx = gsap.context(() => {
       const words = el.querySelectorAll('.reveal-word');
+      if (words.length === 0) return;
+
       gsap.fromTo(
         words,
         {
-          yPercent: 115,
+          yPercent: 100,
           opacity: 0,
-          rotateX: -35,
+          rotateX: -25,
         },
         {
           yPercent: 0,
           opacity: 1,
           rotateX: 0,
-          duration: 0.75,
-          stagger: 0.08,
+          duration: 0.65,
+          stagger: 0.06,
           ease: 'power3.out',
+          clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: el,
-            start: 'top 88%',
-            toggleActions: 'play none none reverse',
+            start: 'top 94%',
+            once: true,
           },
         }
       );
@@ -80,7 +86,7 @@ export function StaggerContainer({
   children,
   className = '',
   staggerDelay = 0.12,
-  yOffset = 32,
+  yOffset = 24,
 }: StaggerContainerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -92,24 +98,27 @@ export function StaggerContainer({
       const items = el.querySelectorAll('.stagger-item');
       if (items.length === 0) return;
 
+      const isMobile = window.innerWidth < 768;
+
       gsap.fromTo(
         items,
         {
-          y: yOffset,
+          y: isMobile ? Math.min(yOffset, 16) : yOffset,
           opacity: 0,
-          scale: 0.97,
+          scale: isMobile ? 1 : 0.97,
         },
         {
           y: 0,
           opacity: 1,
           scale: 1,
-          duration: 0.65,
-          stagger: staggerDelay,
+          duration: isMobile ? 0.45 : 0.65,
+          stagger: isMobile ? Math.min(staggerDelay, 0.06) : staggerDelay,
           ease: 'power3.out',
+          clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: el,
-            start: 'top 85%',
-            toggleActions: 'play none none reverse',
+            start: 'top 92%',
+            once: true,
           },
         }
       );
