@@ -36,6 +36,7 @@ export function AboutSection({
           image: item.image_url,
           label: item.title,
           alt: item.title,
+          link: '#',
         }))
       : [
           {
@@ -44,6 +45,7 @@ export function AboutSection({
               'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800',
             label: 'Portrait & Profile',
             alt: 'Foto Profil',
+            link: '#',
           },
         ];
 

@@ -3,6 +3,17 @@
 import { useRef, useEffect } from 'react';
 import './ShapeGrid.css';
 
+interface ShapeGridProps {
+  direction?: 'right' | 'left' | 'up' | 'down' | 'diagonal';
+  speed?: number;
+  borderColor?: string;
+  squareSize?: number;
+  hoverFillColor?: string;
+  shape?: 'square' | 'hexagon' | 'triangle' | 'circle';
+  hoverTrailAmount?: number;
+  className?: string;
+}
+
 const ShapeGrid = ({
   direction = 'right',
   speed = 1,
@@ -12,20 +23,21 @@ const ShapeGrid = ({
   shape = 'square',
   hoverTrailAmount = 0,
   className = ''
-}) => {
-  const canvasRef = useRef(null);
-  const requestRef = useRef(null);
-  const numSquaresX = useRef();
-  const numSquaresY = useRef();
-  const gridOffset = useRef({ x: 0, y: 0 });
-  const hoveredSquare = useRef(null);
-  const trailCells = useRef([]);
-  const cellOpacities = useRef(new Map());
+}: ShapeGridProps) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const requestRef = useRef<number | null>(null);
+  const numSquaresX = useRef<number>(0);
+  const numSquaresY = useRef<number>(0);
+  const gridOffset = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const hoveredSquare = useRef<{ x: number; y: number } | null>(null);
+  const trailCells = useRef<{ x: number; y: number }[]>([]);
+  const cellOpacities = useRef(new Map<string, number>());
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
     const isHex = shape === 'hexagon';
     const isTri = shape === 'triangle';
@@ -42,7 +54,7 @@ const ShapeGrid = ({
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
 
-    const drawHex = (cx, cy, size) => {
+    const drawHex = (cx: number, cy: number, size: number) => {
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const angle = (Math.PI / 3) * i;
@@ -54,13 +66,13 @@ const ShapeGrid = ({
       ctx.closePath();
     };
 
-    const drawCircle = (cx, cy, size) => {
+    const drawCircle = (cx: number, cy: number, size: number) => {
       ctx.beginPath();
       ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
       ctx.closePath();
     };
 
-    const drawTriangle = (cx, cy, size, flip) => {
+    const drawTriangle = (cx: number, cy: number, size: number, flip: boolean) => {
       ctx.beginPath();
       if (flip) {
         ctx.moveTo(cx, cy + size / 2);
@@ -204,6 +216,40 @@ const ShapeGrid = ({
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     };
 
+    const updateCellOpacities = () => {
+      const targets = new Map<string, number>();
+
+      if (hoveredSquare.current) {
+        targets.set(`${hoveredSquare.current.x},${hoveredSquare.current.y}`, 1);
+      }
+
+      if (hoverTrailAmount > 0) {
+        for (let i = 0; i < trailCells.current.length; i++) {
+          const t = trailCells.current[i];
+          const key = `${t.x},${t.y}`;
+          if (!targets.has(key)) {
+            targets.set(key, (trailCells.current.length - i) / (trailCells.current.length + 1));
+          }
+        }
+      }
+
+      targets.forEach((_, key) => {
+        if (!cellOpacities.current.has(key)) {
+          cellOpacities.current.set(key, 0);
+        }
+      });
+
+      cellOpacities.current.forEach((opacity, key) => {
+        const target = targets.get(key) || 0;
+        const next = opacity + (target - opacity) * 0.15;
+        if (next < 0.005) {
+          cellOpacities.current.delete(key);
+        } else {
+          cellOpacities.current.set(key, next);
+        }
+      });
+    };
+
     const updateAnimation = () => {
       const effectiveSpeed = Math.max(speed, 0.1);
       const wrapX = isHex ? hexHoriz * 2 : squareSize;
@@ -235,41 +281,7 @@ const ShapeGrid = ({
       requestRef.current = requestAnimationFrame(updateAnimation);
     };
 
-    const updateCellOpacities = () => {
-      const targets = new Map();
-
-      if (hoveredSquare.current) {
-        targets.set(`${hoveredSquare.current.x},${hoveredSquare.current.y}`, 1);
-      }
-
-      if (hoverTrailAmount > 0) {
-        for (let i = 0; i < trailCells.current.length; i++) {
-          const t = trailCells.current[i];
-          const key = `${t.x},${t.y}`;
-          if (!targets.has(key)) {
-            targets.set(key, (trailCells.current.length - i) / (trailCells.current.length + 1));
-          }
-        }
-      }
-
-      for (const [key] of targets) {
-        if (!cellOpacities.current.has(key)) {
-          cellOpacities.current.set(key, 0);
-        }
-      }
-
-      for (const [key, opacity] of cellOpacities.current) {
-        const target = targets.get(key) || 0;
-        const next = opacity + (target - opacity) * 0.15;
-        if (next < 0.005) {
-          cellOpacities.current.delete(key);
-        } else {
-          cellOpacities.current.set(key, next);
-        }
-      }
-    };
-
-    const handleMouseMove = event => {
+    const handleMouseMove = (event: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
       const mouseX = event.clientX - rect.left;
       const mouseY = event.clientY - rect.top;

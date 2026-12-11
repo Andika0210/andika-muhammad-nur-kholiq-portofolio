@@ -51,7 +51,10 @@ export function EditProjectModal({ project }: { project: any }) {
       }
 
       const techArray = technologies
-        ? technologies.split(',').map((item) => item.trim())
+        ? technologies
+            .split(',')
+            .map((item: string) => item.trim())
+            .filter((item: string) => item.length > 0)
         : [];
 
       const { error } = await supabase

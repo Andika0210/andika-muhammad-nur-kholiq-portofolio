@@ -62,7 +62,7 @@ export default async function HomePage() {
     return dateB - dateA;
   });
 
-  const navItems = [
+  const navItems: { label: string; href: string }[] = [
     { label: 'About', href: '#about' },
     { label: 'Projects', href: '#projects' },
     { label: 'Experiences', href: '#experience' },

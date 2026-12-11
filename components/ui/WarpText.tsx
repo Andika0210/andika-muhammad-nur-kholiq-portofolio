@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Renderer, Program, Mesh, Triangle, Texture } from 'ogl';
 import './WarpText.css';
 
@@ -113,15 +113,44 @@ void main() {
 }
 `;
 
-const getFontValue = value => (typeof value === 'number' ? `${value}px` : value);
+interface WarpInternalProps {
+  text: string;
+  color: string;
+  fontSize: number | string;
+  fontWeight: number | string;
+  fontFamily: string;
+  letterSpacing: number | string;
+  lineHeight: number | string;
+  warpStrength: number;
+  warpScale: number;
+  speed: number;
+  pointerInfluence: number;
+  pointerStrength: number;
+  refraction: number;
+  ripple: boolean;
+}
 
-const measureLine = (ctx, line, letterSpacing) => {
+export interface WarpTextProps extends Partial<WarpInternalProps> {
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+const getFontValue = (value: number | string): string =>
+  typeof value === 'number' ? `${value}px` : value;
+
+const measureLine = (ctx: CanvasRenderingContext2D, line: string, letterSpacing: number): number => {
   const chars = Array.from(line);
-  const textWidth = chars.reduce((width, char) => width + ctx.measureText(char).width, 0);
+  const textWidth = chars.reduce((width: number, char: string) => width + ctx.measureText(char).width, 0);
   return textWidth + Math.max(0, chars.length - 1) * letterSpacing;
 };
 
-const drawLine = (ctx, line, x, y, letterSpacing) => {
+const drawLine = (
+  ctx: CanvasRenderingContext2D,
+  line: string,
+  x: number,
+  y: number,
+  letterSpacing: number
+): void => {
   const chars = Array.from(line);
   let cursor = x - measureLine(ctx, line, letterSpacing) / 2;
 
@@ -131,7 +160,19 @@ const drawLine = (ctx, line, x, y, letterSpacing) => {
   });
 };
 
-const buildTextCanvas = ({ container, width, height, dpr, props }) => {
+const buildTextCanvas = ({
+  container,
+  width,
+  height,
+  dpr,
+  props
+}: {
+  container: HTMLDivElement;
+  width: number;
+  height: number;
+  dpr: number;
+  props: WarpInternalProps;
+}): HTMLCanvasElement => {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.floor(width * dpr));
   canvas.height = Math.max(1, Math.floor(height * dpr));
@@ -198,7 +239,7 @@ const buildTextCanvas = ({ container, width, height, dpr, props }) => {
   return canvas;
 };
 
-const syncUniforms = (program, props) => {
+const syncUniforms = (program: Program, props: WarpInternalProps) => {
   const uniforms = program.uniforms;
   uniforms.uWarpStrength.value = props.warpStrength;
   uniforms.uWarpScale.value = props.warpScale;
@@ -226,9 +267,9 @@ const WarpText = ({
   lineHeight = 0.9,
   className = '',
   style
-}) => {
-  const containerRef = useRef(null);
-  const propsRef = useRef({
+}: WarpTextProps) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const propsRef = useRef<WarpInternalProps>({
     text,
     color,
     fontSize,
@@ -244,7 +285,7 @@ const WarpText = ({
     refraction,
     ripple
   });
-  const contextRef = useRef(null);
+  const contextRef = useRef<{ program: Program; rasterize: () => Promise<void> } | null>(null);
 
   useEffect(() => {
     propsRef.current = {
@@ -289,14 +330,14 @@ const WarpText = ({
     const container = containerRef.current;
     if (!container || typeof window === 'undefined') return undefined;
 
-    let renderer;
-    let gl;
-    let program;
-    let geometry;
-    let mesh;
-    let texture;
-    let resizeObserver;
-    let intersectionObserver;
+    let renderer: Renderer;
+    let gl: Renderer['gl'];
+    let program: Program;
+    let geometry: Triangle;
+    let mesh: Mesh;
+    let texture: Texture;
+    let resizeObserver: ResizeObserver;
+    let intersectionObserver: IntersectionObserver;
     let raf = 0;
     let disposed = false;
     let contextLost = false;
@@ -409,7 +450,7 @@ const WarpText = ({
       rasterize();
     };
 
-    const onPointerMove = event => {
+    const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return;
       const rect = canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
@@ -422,7 +463,7 @@ const WarpText = ({
       pointer.activeTarget = 0;
     };
 
-    const onContextLost = event => {
+    const onContextLost = (event: Event) => {
       event.preventDefault();
       contextLost = true;
       if (raf) cancelAnimationFrame(raf);
@@ -439,13 +480,13 @@ const WarpText = ({
     };
 
     const mediaQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    const onReducedMotion = event => {
+    const onReducedMotion = (event: MediaQueryListEvent) => {
       reduceMotion = event.matches;
       program.uniforms.uMotion.value = reduceMotion ? 0 : 1;
       renderOnce();
     };
 
-    const loop = now => {
+    const loop = (now: number) => {
       if (disposed || contextLost) return;
 
       const elapsed = (now - startTime) * 0.001;

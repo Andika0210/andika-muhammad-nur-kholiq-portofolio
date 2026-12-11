@@ -1,11 +1,40 @@
 'use client';
 
-import { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { gsap } from 'gsap';
 
 import './AccordionGallery.css';
 
-const DEFAULT_ITEMS = [
+export interface AccordionGalleryItem {
+  image: string;
+  label: string;
+  link?: string;
+  alt?: string;
+}
+
+interface AccordionGalleryProps {
+  items?: AccordionGalleryItem[];
+  defaultIndex?: number;
+  accentColor?: string;
+  overlayColor?: string;
+  textColor?: string;
+  height?: number;
+  gap?: number;
+  radius?: number;
+  expandRatio?: number;
+  orientation?: 'horizontal' | 'vertical';
+  duration?: number;
+  ease?: string;
+  parallax?: number;
+  tilt?: number;
+  stagger?: number;
+  trigger?: 'hover' | 'click';
+  showLabels?: boolean;
+  grayscale?: boolean;
+  className?: string;
+}
+
+const DEFAULT_ITEMS: AccordionGalleryItem[] = [
   { image: 'https://picsum.photos/id/1015/900/1200', label: 'Canyon', link: '#' },
   { image: 'https://picsum.photos/id/1018/900/1200', label: 'Ridgeline', link: '#' },
   { image: 'https://picsum.photos/id/1039/900/1200', label: 'Falls', link: '#' },
@@ -33,19 +62,19 @@ const AccordionGallery = ({
   showLabels = true,
   grayscale = false,
   className = ''
-}) => {
-  const rootRef = useRef(null);
-  const panelRefs = useRef([]);
-  const mediaRefs = useRef([]);
-  const barRefs = useRef([]);
-  const textRefs = useRef([]);
-  const tlRef = useRef(null);
-  const firstRunRef = useRef(true);
-  const mediaSizeRef = useRef(320);
+}: AccordionGalleryProps) => {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const panelRefs = useRef<(HTMLElement | null)[]>([]);
+  const mediaRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const barRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const textRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const firstRunRef = useRef<boolean>(true);
+  const mediaSizeRef = useRef<number>(320);
 
   const vertical = orientation === 'vertical';
   const count = items.length;
-  const [active, setActive] = useState(Math.min(Math.max(defaultIndex, 0), count - 1));
+  const [active, setActive] = useState<number>(Math.min(Math.max(defaultIndex, 0), Math.max(count - 1, 0)));
 
   const prefersReduced =
     typeof window !== 'undefined' && window.matchMedia
@@ -53,7 +82,7 @@ const AccordionGallery = ({
       : false;
 
   const applyLayout = useCallback(
-    animate => {
+    (animate: boolean) => {
       const panels = panelRefs.current;
       if (!panels.length) return;
 
@@ -156,18 +185,18 @@ const AccordionGallery = ({
     []
   );
 
-  const handleEnter = i => {
+  const handleEnter = (i: number) => {
     if (trigger === 'hover') setActive(i);
   };
 
-  const handleClick = (i, e) => {
+  const handleClick = (i: number, e: React.MouseEvent<HTMLElement>) => {
     if (i !== active) {
       e.preventDefault();
       setActive(i);
     }
   };
 
-  const handleKeyDown = (i, e) => {
+  const handleKeyDown = (i: number, e: React.KeyboardEvent<HTMLElement>) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((i + 1) % count);
@@ -177,18 +206,20 @@ const AccordionGallery = ({
     }
   };
 
+  const rootStyle: React.CSSProperties = {
+    '--ag-accent': accentColor,
+    '--ag-overlay': overlayColor,
+    '--ag-text': textColor,
+    '--ag-gap': `${gap}px`,
+    '--ag-radius': `${radius}px`,
+    height: vertical ? `${Math.round(height * 1.6)}px` : `${height}px`
+  } as React.CSSProperties;
+
   return (
     <div
       ref={rootRef}
       className={`accordion-gallery${vertical ? ' accordion-gallery--vertical' : ''}${className ? ` ${className}` : ''}`}
-      style={{
-        '--ag-accent': accentColor,
-        '--ag-overlay': overlayColor,
-        '--ag-text': textColor,
-        '--ag-gap': `${gap}px`,
-        '--ag-radius': `${radius}px`,
-        height: vertical ? `${Math.round(height * 1.6)}px` : `${height}px`
-      }}
+      style={rootStyle}
       role="list"
       aria-label="Image accordion gallery"
     >
@@ -198,21 +229,28 @@ const AccordionGallery = ({
         return (
           <Tag
             key={i}
-            ref={el => (panelRefs.current[i] = el)}
+            ref={(el: HTMLElement | null) => {
+              panelRefs.current[i] = el;
+            }}
             className={`ag-panel${isActive ? ' ag-panel--active' : ''}`}
             style={{ borderRadius: `${radius}px` }}
             href={item.link || undefined}
-            onClick={e => handleClick(i, e)}
+            onClick={(e: React.MouseEvent<HTMLElement>) => handleClick(i, e)}
             onMouseEnter={() => handleEnter(i)}
             onFocus={() => setActive(i)}
-            onKeyDown={e => handleKeyDown(i, e)}
+            onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => handleKeyDown(i, e)}
             role="listitem"
             tabIndex={0}
             aria-current={isActive ? 'true' : undefined}
             aria-label={item.label}
           >
             <span className="ag-panel__frame">
-              <span className="ag-panel__media" ref={el => (mediaRefs.current[i] = el)}>
+              <span
+                className="ag-panel__media"
+                ref={(el) => {
+                  mediaRefs.current[i] = el;
+                }}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={item.image} alt={item.alt || item.label || ''} draggable="false" />
               </span>
@@ -220,8 +258,18 @@ const AccordionGallery = ({
             </span>
             {showLabels && item.label && (
               <span className="ag-panel__label" aria-hidden="true">
-                <span className="ag-panel__bar" ref={el => (barRefs.current[i] = el)} />
-                <span className="ag-panel__text" ref={el => (textRefs.current[i] = el)}>
+                <span
+                  className="ag-panel__bar"
+                  ref={(el) => {
+                    barRefs.current[i] = el;
+                  }}
+                />
+                <span
+                  className="ag-panel__text"
+                  ref={(el) => {
+                    textRefs.current[i] = el;
+                  }}
+                >
                   {item.label}
                 </span>
               </span>

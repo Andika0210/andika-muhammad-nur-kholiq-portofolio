@@ -61,11 +61,17 @@ export function EditExperienceModal({ exp }: { exp: any }) {
       }
 
       const bulletPointsArray = bulletPoints
-        ? bulletPoints.split('\n').map((item) => item.trim()).filter((item) => item.length > 0)
+        ? bulletPoints
+            .split('\n')
+            .map((item: string) => item.trim())
+            .filter((item: string) => item.length > 0)
         : [];
 
       const techArray = technologies
-        ? technologies.split(',').map((item) => item.trim()).filter((item) => item.length > 0)
+        ? technologies
+            .split(',')
+            .map((item: string) => item.trim())
+            .filter((item: string) => item.length > 0)
         : [];
 
       const { error } = await supabase

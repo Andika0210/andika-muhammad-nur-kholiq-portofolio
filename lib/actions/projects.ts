@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 export async function upsertProject(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const id = formData.get('id') as string | null;
 
   const rawTech = formData.get('technologies') as string;
@@ -43,7 +43,7 @@ export async function upsertProject(formData: FormData) {
 }
 
 export async function deleteProject(id: string) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { error } = await supabase.from('projects').delete().eq('id', id);
   
   if (error) throw new Error(error.message);
